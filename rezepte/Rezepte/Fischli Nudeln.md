@@ -1,13 +1,9 @@
 ---
-title: "Fischli-Nudeln"
-subtitle: "Pasta mit Sardellen, Kapern und Cherry-Tomaten"
-heading: "Schnell und salzig"
-description: "Wenn's schnell gehen muss und vollschmundig schmecken soll, macht man mit diesem Pasta-Gericht nichts falsch! Fischig, salzig und süß! Mhmm!"
-# serves: "2"
-# prep_time: "20 Minuten"
-# cooking_time: "10 Minuten"
-# difficulty: "Haaaard"
-# extra_info: "Asi und Fisch"
+title: Fischli-Nudeln
+subtitle: Pasta mit Sardellen, Kapern und Cherry-Tomaten
+tagline: Schnell und salzig
+description: > 
+  Wenn's schnell gehen muss und vollschmundig schmecken soll,  macht man mit diesem Pasta-Gericht nichts falsch! Fischig, salzig und süß! Mhmm! Dings!
 ---
 
 # Zutaten

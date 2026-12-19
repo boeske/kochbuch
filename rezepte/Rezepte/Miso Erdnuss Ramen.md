@@ -1,8 +1,8 @@
 ---
-title: "Miso-Erdnuss-Ramen"
-subtitle: "Cremige Kokos-Miso-Brühe mit Teriyaki-Tofu und frischem Gemüse"
-heading: "Asian Comfort Food"
-description: "Cremig, würzig und unglaublich aromatisch!"
+title: Miso-Erdnuss-Ramen
+subtitle: Cremige Kokos-Miso-Brühe mit Teriyaki-Tofu und frischem Gemüse
+tagline: Asian Comfort Food
+description: Cremig, würzig und unglaublich aromatisch!
 ---
 
 # Zutaten

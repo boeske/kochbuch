@@ -4,19 +4,27 @@ from pathlib import Path
 import re, subprocess, shutil, sys
 
 ROOT = Path(__file__).resolve().parents[1]
-# Neue Struktur (Obsidian-Vault-Export): Kochbuch.md + Rezepte/ im Projektroot.
-# Fallback auf die alte Struktur (config/reihenfolge.md + rezepte/).
-if (ROOT / "Kochbuch.md").exists():
-    RECIPES = ROOT / "Rezepte"
-    ORDER_FILE = ROOT / "Kochbuch.md"
-elif (ROOT / "Neue_Struktur" / "Kochbuch.md").exists():
-    # Probe/Beispiel im Repo: neue Struktur liegt in Neue_Struktur/.
-    ROOT_DATA = ROOT / "Neue_Struktur"
-    RECIPES = ROOT_DATA / "Rezepte"
-    ORDER_FILE = ROOT_DATA / "Kochbuch.md"
-else:
-    RECIPES = ROOT / "rezepte"
-    ORDER_FILE = ROOT / "config" / "reihenfolge.md"
+
+
+def _find_structure():
+    # Obsidian-Vault-Struktur: Kochbuch.md + Rezepte-Ordner.
+    # Unterstützt Root-Layout sowie den verschachtelten Export
+    # (rezepte/Kochbuch.md + rezepte/Rezepte/).
+    candidates = [
+        (ROOT / "Kochbuch.md", ROOT / "Rezepte"),
+        (ROOT / "rezepte" / "Kochbuch.md", ROOT / "rezepte" / "Rezepte"),
+        (ROOT / "Rezepte" / "Kochbuch.md", ROOT / "Rezepte" / "Rezepte"),
+    ]
+    for order, recipes in candidates:
+        if order.exists() and recipes.is_dir():
+            return order, recipes
+    raise SystemExit(
+        "Kochbuch-Struktur nicht gefunden. Erwartet wird 'Kochbuch.md' plus "
+        "ein 'Rezepte/'-Ordner (z. B. im Projektroot oder unter rezepte/)."
+    )
+
+
+ORDER_FILE, RECIPES = _find_structure()
 BUILD = ROOT / "build"
 OUT_RECIPES = BUILD / "rezepte"
 CLASS_DIR = ROOT / "latex"
@@ -199,17 +207,12 @@ def resolve_recipe(token, available):
 
 
 def read_order(available_files):
-    """Read chapters and recipe references from the order file.
+    """Read chapters and recipe references from Kochbuch.md.
 
-    Format (both supported):
-      - Neue Struktur (Obsidian): Kochbuch.md mit '## Kapitel' und '* [[Rezept]]'
-      - Alte Struktur: config/reihenfolge.md mit '## Kapitel' und '1. dateiname'
-
-    Recipes present in the recipes folder but not listed in the order file are
-    IGNORED (important for Obsidian vaults where the folder is only a subset).
+    Format: '## Kapitel' als Kapitel und '* [[Rezept]]' (Obsidian-Wikilink) als
+    Rezeptreferenz. Rezepte im Ordner, die nicht in Kochbuch.md verlinkt sind,
+    werden IGNORIERT (der Ordner kann Teil eines größeren Vaults sein).
     """
-    if not ORDER_FILE.exists():
-        raise SystemExit(f"Reihenfolge-Datei fehlt: {ORDER_FILE}")
     available = {path.stem: path for path in available_files}
     chapters = []  # [ [chapter_name, [recipe_stem, ...]], ... ]
     current = None
@@ -221,7 +224,7 @@ def read_order(available_files):
         if line.startswith("## "):
             name = line[3:].strip()
             if not name:
-                raise SystemExit("Kapitelüberschrift ohne Namen in der Reihenfolge-Datei.")
+                raise SystemExit("Kapitelüberschrift ohne Namen in Kochbuch.md.")
             current = [name, []]
             chapters.append(current)
             continue
@@ -246,22 +249,9 @@ def read_order(available_files):
             chapters.append(current)
         current[1].append(name)
 
-    result = []
-    unsorted = []
-    for name, stems in chapters:
-        if name.casefold() == "unsortiert":
-            unsorted.extend(stems)
-        elif stems:
-            result.append((name, [available[stem] for stem in stems]))
-    # Alte Struktur: nicht gelistete Rezeptdateien landen in "Unsortiert".
-    # Neue Struktur (Kochbuch.md aus Obsidian): nicht gelistete Dateien ignorieren.
-    if ORDER_FILE.name.lower() != "kochbuch.md":
-        missing = sorted(set(available) - seen)
-        unsorted.extend(missing)
-    if unsorted:
-        result.append(("Unsortiert", [available[stem] for stem in unsorted]))
+    result = [(name, [available[stem] for stem in stems]) for name, stems in chapters if stems]
     if not result:
-        raise SystemExit(f"Keine Rezepte in {ORDER_FILE} eingetragen (oder keine davon im Ordner gefunden).")
+        raise SystemExit(f"Keine Rezepte in {ORDER_FILE.name} eingetragen (oder keine davon im Ordner gefunden).")
     return result
 
 def main():

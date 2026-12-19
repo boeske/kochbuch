@@ -1,8 +1,8 @@
 ---
-title: "Gnocci-Auflauf"
-subtitle: "Auflauf mit Tomaten und Feta"
-heading: "Mega-easy"
-description: "Kein Bock auf Kochen? Dann mach dies!"
+title: Gnocci-Auflauf
+subtitle: Auflauf mit Tomaten und Feta
+tagline: Mega-easy
+description: Kein Bock auf Kochen? Dann mach dies!
 ---
 
 # Zutaten

@@ -1,8 +1,8 @@
 ---
-title: "Garlic Chili Noodles"
-subtitle: "Knoblauch Chilli Nudeln!"
-heading: "Scharf!"
-description: "Lecker lecker."
+title: Garlic Chili Noodles
+subtitle: Knoblauch Chilli Nudeln!
+tagline: Scharf!
+description: Lecker lecker.
 ---
 
 # Zutaten

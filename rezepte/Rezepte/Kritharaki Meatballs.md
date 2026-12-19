@@ -1,10 +1,11 @@
 ---
-title: "Kritharaki mit Meatballs"
-subtitle: "Bifteki-Bällchen mit Tomaten Orzo"
-heading: "Italy meets Greece"
-description: "Vollmundig!"
+title: Kritharaki mit Meatballs
+subtitle: Bifteki-Bällchen mit Tomaten Orzo
+tagline: Italy meets Greece
+description: Vollmundig!
+source: https://www.dinnerumacht.de/bifteki-baellchen-mit-tomaten-orzo/ 
 ---
-
+#fleisch #nudeln
 # Zutaten
 
 - 250 g gemischtes Hackfleisch
