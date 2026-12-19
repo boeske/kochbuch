@@ -1,31 +1,31 @@
-# Kochbuch-Pipeline (Testprojekt)
+# Kochbuch-Pipeline
 
-## Aufbau
+## Aufbau (neue Struktur, Obsidian-Vault)
 
-- `rezepte/*.md`: Je Rezept eine Markdown-Datei.
-- `config/reihenfolge.md`: Legt die Reihenfolge der Rezepte fest.
-- `latex/CSMorganaRecipe.cls`: Bestehendes Layout.
+- `Kochbuch.md`: Inhaltsverzeichnis/Reihenfolge des Buchs (Kapitel per `##`, Rezepte als Obsidian-Wikilinks).
+- `Rezepte/*.md`: Rezeptdateien (aus dem Obsidian-Vault kopiert).
+- `latex/CSMorganaRecipe.cls`: LaTeX-Layout.
 - `scripts/kochbuch_builder.py`: Erzeugt einzelne `.tex`-Dateien und das Gesamtkochbuch.
 - `build/`: Generierte Dateien und PDF.
 
-## Kapitel und Reihenfolge festlegen
+## Kapitel und Reihenfolge (`Kochbuch.md`)
 
-In `config/reihenfolge.md` stehen die Dateinamen aus `rezepte/` ohne `.md`. Kapitel beginnen mit einer Überschrift der zweiten Ebene (`##`); darunter stehen die Rezepte als nummerierte oder einfache Liste:
+Die Reihenfolge und Kapitelstruktur kommen aus `Kochbuch.md`. Kapitel sind Überschriften der zweiten Ebene (`##`), Rezepte darunter als Wikilinks:
 
 ```markdown
-# Reihenfolge des Kochbuchs
-
 ## Nudelgerichte
-
-1. fischli-nudeln
-2. thunfisch-zucchini-nudeln
+* [[Fischli Nudeln]]
+* [[Thunfisch Zucchini Nudeln]]
 
 ## Ofengerichte
-
-1. gnocci-auflauf
+* [[Gnocci Auflauf]]
 ```
 
-Jedes Kapitel erscheint als eigene Kapitelseite und als Eintrag im Inhaltsverzeichnis; die Rezepte sind darunter eingerückt. Rezepte, die in `reihenfolge.md` fehlen, aber in `rezepte/` liegen, werden automatisch im letzten Kapitel **Unsortiert** ausgegeben. Doppelte oder unbekannte Rezeptnamen meldet das Skript als Fehler. Die `# ...`-Überschrift am Dateianfang ist nur der Titel der Datei und kein Kapitel.
+- Jedes Kapitel erscheint als eigene Kapitelseite und als Eintrag im Inhaltsverzeichnis; die Rezepte sind darunter eingerückt.
+- **Nur Rezepte, die in `Kochbuch.md` stehen, werden ins Buch aufgenommen.** Dateien in `Rezepte/`, die nicht verlinkt sind, werden ignoriert (praktisch, wenn `Rezepte/` ein Teil eines größeren Vaults ist).
+- Einträge in `Kochbuch.md`, zu denen (noch) keine Datei in `Rezepte/` existiert, werden mit Hinweis übersprungen.
+- Doppelte Einträge werden als Fehler gemeldet.
+- `Rezepte Planung.md` wird vom Build nicht verwendet.
 
 ## Bauen
 

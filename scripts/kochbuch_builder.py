@@ -4,24 +4,101 @@ from pathlib import Path
 import re, subprocess, shutil, sys
 
 ROOT = Path(__file__).resolve().parents[1]
-RECIPES = ROOT / "rezepte"
+# Neue Struktur (Obsidian-Vault-Export): Kochbuch.md + Rezepte/ im Projektroot.
+# Fallback auf die alte Struktur (config/reihenfolge.md + rezepte/).
+if (ROOT / "Kochbuch.md").exists():
+    RECIPES = ROOT / "Rezepte"
+    ORDER_FILE = ROOT / "Kochbuch.md"
+elif (ROOT / "Neue_Struktur" / "Kochbuch.md").exists():
+    # Probe/Beispiel im Repo: neue Struktur liegt in Neue_Struktur/.
+    ROOT_DATA = ROOT / "Neue_Struktur"
+    RECIPES = ROOT_DATA / "Rezepte"
+    ORDER_FILE = ROOT_DATA / "Kochbuch.md"
+else:
+    RECIPES = ROOT / "rezepte"
+    ORDER_FILE = ROOT / "config" / "reihenfolge.md"
 BUILD = ROOT / "build"
 OUT_RECIPES = BUILD / "rezepte"
 CLASS_DIR = ROOT / "latex"
-ORDER_FILE = ROOT / "config" / "reihenfolge.md"
+
+def parse_frontmatter(front):
+    """Parse a small YAML subset: scalars, quoted strings, and block scalars (> / |)."""
+    meta = {}
+    lines = front.strip().splitlines()
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        m = re.match(r'^([A-Za-z_]+):\s*(.*)$', line)
+        if not m:
+            i += 1
+            continue
+        key, val = m.group(1), m.group(2).strip()
+        if val in (">", "|", ">-", "|-", ">+", "|+") or (
+            val == "" and i + 1 < len(lines)
+            and (lines[i + 1].startswith("  ") or lines[i + 1].startswith("\t"))
+        ):
+            is_literal = val.startswith("|")
+            i += 1
+            parts = []
+            while i < len(lines):
+                cont = lines[i]
+                if cont.startswith("  ") or cont.startswith("\t"):
+                    parts.append(cont.strip())
+                    i += 1
+                elif cont.strip() == "":
+                    parts.append("")
+                    i += 1
+                else:
+                    break
+            if is_literal:
+                meta[key] = "\n".join(parts).strip()
+            else:
+                folded, buf = [], []
+                for p in parts:
+                    if p == "":
+                        if buf:
+                            folded.append(" ".join(buf))
+                            buf = []
+                    else:
+                        buf.append(p)
+                if buf:
+                    folded.append(" ".join(buf))
+                meta[key] = "\n".join(folded).strip()
+            continue
+            if val.startswith(">"):
+                # Folded block: collapse non-empty lines into spaces.
+                folded, buf = [], []
+                for p in parts:
+                    if p == "":
+                        if buf:
+                            folded.append(" ".join(buf))
+                            buf = []
+                    else:
+                        buf.append(p)
+                if buf:
+                    folded.append(" ".join(buf))
+                meta[key] = "\n".join(folded).strip()
+            else:
+                meta[key] = "\n".join(parts).strip()
+            continue
+        if len(val) >= 2 and val[0] == val[-1] and val[0] in "\"'":
+            val = val[1:-1]
+        meta[key] = val
+        i += 1
+    # Obsidian/neue Struktur: 'tagline' entspricht dem bisherigen 'heading'.
+    if not meta.get("heading") and meta.get("tagline"):
+        meta["heading"] = meta["tagline"]
+    return meta
+
 
 def read_recipe(path):
     text = path.read_text(encoding="utf-8")
     meta = {}
     if text.startswith("---"):
-        _, front, text = text.split("---", 2)
-        for line in front.strip().splitlines():
-            m = re.match(r'^([A-Za-z_]+):\s*(.*?)\s*$', line)
-            if m:
-                val = m.group(2)
-                if len(val) >= 2 and val[0] == val[-1] and val[0] in "\"'":
-                    val = val[1:-1]
-                meta[m.group(1)] = val
+        parts = text.split("---", 2)
+        if len(parts) == 3:
+            _, front, text = parts
+            meta = parse_frontmatter(front)
     sections = {"Zutaten": [], "Zubereitung": []}
     current = None
     for line in text.splitlines():
@@ -106,11 +183,30 @@ def preamble():
 \begin{document}
 """
 
-def read_order(available_files):
-    """Read chapters and recipe stems from config/reihenfolge.md.
+def resolve_recipe(token, available):
+    """Resolve a recipe reference to a key in `available` (file stems)."""
+    # Obsidian-Wikilink: [[Fischli Nudeln]] or [[target|alias]]
+    m = re.match(r'^\[\[([^\]|]+)(?:\|[^\]]+)?\]\]$', token.strip())
+    if m:
+        token = m.group(1).strip()
+    token = Path(token).stem.strip()
+    if token in available:
+        return token
+    # Case-insensitive / space-vs-hyphen tolerance for Obsidian titles.
+    folded = {re.sub(r'[\s_-]+', ' ', k).casefold(): k for k in available}
+    key = re.sub(r'[\s_-]+', ' ', token).casefold()
+    return folded.get(key)
 
-    Chapters are introduced by '## Kapitelname'. Recipes without a chapter entry
-    are collected in a final chapter named 'Unsortiert'.
+
+def read_order(available_files):
+    """Read chapters and recipe references from the order file.
+
+    Format (both supported):
+      - Neue Struktur (Obsidian): Kochbuch.md mit '## Kapitel' und '* [[Rezept]]'
+      - Alte Struktur: config/reihenfolge.md mit '## Kapitel' und '1. dateiname'
+
+    Recipes present in the recipes folder but not listed in the order file are
+    IGNORED (important for Obsidian vaults where the folder is only a subset).
     """
     if not ORDER_FILE.exists():
         raise SystemExit(f"Reihenfolge-Datei fehlt: {ORDER_FILE}")
@@ -125,29 +221,31 @@ def read_order(available_files):
         if line.startswith("## "):
             name = line[3:].strip()
             if not name:
-                raise SystemExit("Kapitelüberschrift ohne Namen in reihenfolge.md.")
+                raise SystemExit("Kapitelüberschrift ohne Namen in der Reihenfolge-Datei.")
             current = [name, []]
             chapters.append(current)
             continue
         if line.startswith("#"):
             # '# ...' ist die Überschrift der Datei, kein Kapitel.
             continue
-        line = re.sub(r"^[-*]\s+", "", line)
+        line = re.sub(r"^[-*+]\s+", "", line)
         line = re.sub(r"^\d+[.)]\s+", "", line).strip()
         if not line:
             continue
-        name = Path(line).stem
+        name = resolve_recipe(line, available)
+        if not name:
+            # Im Obsidian-Vault können Rezepte in Kochbuch.md stehen, die (noch)
+            # nicht als Markdown im Rezepte-Ordner liegen -> ignorieren statt Fehler.
+            print(f"Hinweis: '{line}' aus {ORDER_FILE.name} nicht in {RECIPES.name}/ gefunden, wird ignoriert.")
+            continue
         if name in seen:
-            raise SystemExit(f"Rezept doppelt in reihenfolge.md: {name}")
-        if name not in available:
-            raise SystemExit(f"Rezept '{name}' aus reihenfolge.md nicht gefunden in rezepte/.")
+            raise SystemExit(f"Rezept doppelt in {ORDER_FILE.name}: {name}")
         seen.add(name)
         if current is None:
             current = ["Ohne Kapitel", []]
             chapters.append(current)
         current[1].append(name)
 
-    missing = sorted(set(available) - seen)
     result = []
     unsorted = []
     for name, stems in chapters:
@@ -155,12 +253,15 @@ def read_order(available_files):
             unsorted.extend(stems)
         elif stems:
             result.append((name, [available[stem] for stem in stems]))
-    # Everything not listed in reihenfolge.md goes into the final chapter.
-    unsorted.extend(missing)
+    # Alte Struktur: nicht gelistete Rezeptdateien landen in "Unsortiert".
+    # Neue Struktur (Kochbuch.md aus Obsidian): nicht gelistete Dateien ignorieren.
+    if ORDER_FILE.name.lower() != "kochbuch.md":
+        missing = sorted(set(available) - seen)
+        unsorted.extend(missing)
     if unsorted:
         result.append(("Unsortiert", [available[stem] for stem in unsorted]))
     if not result:
-        raise SystemExit(f"Keine Rezepte in {ORDER_FILE} eingetragen.")
+        raise SystemExit(f"Keine Rezepte in {ORDER_FILE} eingetragen (oder keine davon im Ordner gefunden).")
     return result
 
 def main():
