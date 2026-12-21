@@ -2,7 +2,7 @@
 title: Thunfisch-Zucchini-Nudeln
 subtitle: Thunfisch Nudelpfanne mit Zucchini, Walnüssen und getrockneten Tomaten
 tagline: Geht auch als Nudelsalat durch!
-description: >
+description: |
   Wenn man keinen Fisch essen will, lässt man ihn einfach weg!  Schmeckt dann trotzdem gut!  Und bröselt vielleicht am Ende noch etwas Feta drauf.
 ---
 

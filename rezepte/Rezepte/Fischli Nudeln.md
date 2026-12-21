@@ -2,7 +2,7 @@
 title: Fischli-Nudeln
 subtitle: Pasta mit Sardellen, Kapern und Cherry-Tomaten
 tagline: Schnell und salzig
-description: > 
+description: |
   Wenn's schnell gehen muss und vollschmundig schmecken soll,  macht man mit diesem Pasta-Gericht nichts falsch! Fischig, salzig und süß! Mhmm! Dings!
 ---
 

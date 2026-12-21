@@ -1,7 +1,9 @@
 ## Nudelgerichte
-* [[Fischli Nudeln]]
-* [[Thunfisch Zucchini Nudeln]]
-* [[Garlic Chili Noodles]]
-* [[Kritharaki Meatballs]]
+- [[Fischli Nudeln]]
+- [[Thunfisch Zucchini Nudeln]]
+- [[Garlic Chili Noodles]]
+- [[Kritharaki Meatballs]]
 ## Ofengerichte
-* [[Gnocci Auflauf]]
+- [[Gnocci Auflauf]]
+# Salat
+- [[Belugalinsensalat]]
