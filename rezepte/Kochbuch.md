@@ -5,5 +5,5 @@
 - [[Kritharaki Meatballs]]
 ## Ofengerichte
 - [[Gnocci Auflauf]]
-# Salat
+## Salat
 - [[Belugalinsensalat]]
