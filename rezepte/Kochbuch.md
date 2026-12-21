@@ -7,3 +7,5 @@
 - [[Gnocci Auflauf]]
 ## Salat
 - [[Belugalinsensalat]]
+## Suppe
+- [[Mitternachtssuppe]]
